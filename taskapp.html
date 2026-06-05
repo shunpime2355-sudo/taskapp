@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>わたしのメモ</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif; background: #f5f4f0; min-height: 100vh; }
+  .layout { display: flex; gap: 16px; max-width: 900px; margin: 0 auto; padding: 1.5rem 1rem 4rem; align-items: flex-start; }
+  .main-col { flex: 1; min-width: 0; }
+  .side-col { width: 220px; flex-shrink: 0; position: sticky; top: 1.5rem; }
+  h1 { font-size: 22px; font-weight: 600; color: #1a1a1a; margin-bottom: 1rem; }
+
+  .overall-progress { background: #fff; border-radius: 14px; padding: 14px 16px; margin-bottom: 1.25rem; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+  .overall-label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .overall-label span { font-size: 13px; color: #888; }
+  .overall-label strong { font-size: 16px; color: #6c63ff; }
+  .bar-track { background: #eee; border-radius: 99px; height: 10px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #6c63ff, #a78bfa); transition: width 0.4s ease; }
+
+  .section-title { font-size: 12px; color: #aaa; font-weight: 500; margin: 1rem 0 0.5rem; letter-spacing: 0.05em; }
+  .proj-row { display: flex; gap: 8px; margin-bottom: 0.5rem; }
+  .proj-row input { flex: 1; padding: 9px 12px; border: 1.5px solid #ddd; border-radius: 10px; font-size: 14px; background: #fff; color: #1a1a1a; outline: none; }
+  .proj-row input:focus { border-color: #6c63ff; }
+  .proj-add-btn { padding: 9px 14px; background: #fff; color: #6c63ff; border: 1.5px solid #6c63ff; border-radius: 10px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .proj-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 1rem; }
+  .proj-chip { display: flex; align-items: center; gap: 5px; padding: 5px 10px 5px 12px; border-radius: 99px; font-size: 13px; font-weight: 500; cursor: pointer; border: 2px solid transparent; transition: all 0.15s; }
+  .proj-chip.selected { border-color: rgba(0,0,0,0.2); }
+  .proj-chip-del { background: none; border: none; font-size: 14px; cursor: pointer; line-height: 1; padding: 0; opacity: 0.4; }
+  .proj-chip-del:hover { opacity: 1; }
+
+  .input-section { background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 1rem; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+  .input-row { display: flex; gap: 8px; margin-bottom: 8px; }
+  .input-row input { flex: 1; padding: 10px 12px; border: 1.5px solid #ddd; border-radius: 10px; font-size: 15px; background: #f9f9f9; color: #1a1a1a; outline: none; }
+  .input-row input:focus { border-color: #6c63ff; background: #fff; }
+  .add-btn { padding: 10px 16px; background: #6c63ff; color: #fff; border: none; border-radius: 10px; font-size: 20px; cursor: pointer; }
+  .add-btn:active { opacity: 0.8; }
+  .input-sub-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .input-sub-row label { font-size: 12px; color: #aaa; white-space: nowrap; }
+  .proj-select { padding: 6px 10px; border: 1.5px solid #ddd; border-radius: 8px; font-size: 13px; background: #fff; color: #1a1a1a; outline: none; }
+  .deadline-input { padding: 6px 10px; border: 1.5px solid #ddd; border-radius: 8px; font-size: 13px; background: #fff; color: #1a1a1a; outline: none; }
+  .deadline-input:focus, .proj-select:focus { border-color: #6c63ff; }
+
+  .filter-section { display: flex; gap: 6px; margin-bottom: 1rem; flex-wrap: wrap; }
+  .filter-btn { padding: 5px 13px; border-radius: 99px; border: 1.5px solid #ddd; background: #fff; color: #888; font-size: 12px; cursor: pointer; }
+  .filter-btn.active { background: #6c63ff; color: #fff; border-color: #6c63ff; }
+
+  .count { font-size: 13px; color: #999; margin-bottom: 0.75rem; }
+  .memo-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .proj-group-header { display: flex; align-items: center; gap: 8px; margin: 1.25rem 0 0.5rem; }
+  .proj-group-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .proj-group-name { font-size: 14px; font-weight: 600; color: #1a1a1a; }
+  .proj-group-count { font-size: 12px; color: #aaa; }
+  .proj-group-bar { height: 4px; border-radius: 99px; background: #eee; overflow: hidden; flex: 1; }
+  .proj-group-bar-fill { height: 100%; border-radius: 99px; transition: width 0.4s; }
+  .proj-group-pct { font-size: 12px; font-weight: 600; color: #888; }
+
+  .memo-card { background: #fff; border-radius: 14px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); overflow: hidden; border-left: 4px solid #eee; }
+  .card-main { display: flex; align-items: center; gap: 10px; padding: 12px 12px 6px; }
+  .check-btn { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #ddd; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .check-btn.checked { background: #4caf82; border-color: #4caf82; }
+  .check-icon { color: #fff; font-size: 13px; display: none; }
+  .check-btn.checked .check-icon { display: block; }
+  .memo-text { flex: 1; font-size: 15px; color: #1a1a1a; word-break: break-all; line-height: 1.5; cursor: pointer; }
+  .memo-text:hover { text-decoration: underline dotted #aaa; }
+  .memo-text-input { flex: 1; font-size: 15px; color: #1a1a1a; border: 1.5px solid #6c63ff; border-radius: 8px; padding: 2px 8px; outline: none; font-family: inherit; background: #f4f1ff; }
+  .card-actions { display: flex; gap: 4px; align-items: center; }
+  .edit-btn { background: transparent; border: none; cursor: pointer; color: #bbb; font-size: 14px; padding: 2px; }
+  .edit-btn:hover { color: #6c63ff; }
+  .del-btn { background: transparent; border: none; cursor: pointer; color: #ccc; font-size: 16px; padding: 2px; }
+  .del-btn:active { color: #e55; }
+
+  /* カードのメタ行（プロジェクト＋締切） */
+  .card-meta { padding: 0 12px 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .card-proj-select { font-size: 12px; padding: 3px 6px; border: 1.5px solid #ddd; border-radius: 8px; background: #fff; color: #555; outline: none; cursor: pointer; }
+  .card-proj-select:focus { border-color: #6c63ff; }
+  .card-deadline-wrap { display: flex; align-items: center; gap: 4px; }
+  .card-deadline-label { font-size: 11px; color: #bbb; }
+  .card-deadline-input { font-size: 12px; padding: 3px 6px; border: 1.5px solid #ddd; border-radius: 8px; background: #fff; color: #555; outline: none; }
+  .card-deadline-input:focus { border-color: #6c63ff; }
+
+  /* 締切バッジ */
+  .deadline-badge { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; }
+  .deadline-badge.overdue  { background: #fff0f0; color: #e53935; }
+  .deadline-badge.today    { background: #fff8e1; color: #f57c00; }
+  .deadline-badge.soon     { background: #f3f0ff; color: #6c63ff; }
+  .deadline-badge.normal   { background: #f0f0f0; color: #888; }
+  .deadline-badge.done-ok  { background: #ecfdf5; color: #059669; }
+
+  .card-progress { padding: 0 12px 4px; }
+  .progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .progress-label { font-size: 11px; color: #bbb; }
+  .progress-pct { font-size: 12px; font-weight: 600; color: #6c63ff; }
+  .mini-track { background: #eee; border-radius: 99px; height: 5px; margin-bottom: 5px; overflow: hidden; }
+  .mini-fill { height: 100%; border-radius: 99px; transition: width 0.3s ease; }
+  input[type=range].pct-slider { width: 100%; accent-color: #6c63ff; cursor: pointer; }
+
+  .card-comment { padding: 0 12px 12px; }
+  .comment-toggle { font-size: 12px; color: #6c63ff; background: none; border: none; cursor: pointer; padding: 0; margin-bottom: 4px; }
+  .comment-box { display: none; flex-direction: column; gap: 6px; }
+  .comment-box.open { display: flex; }
+  .comment-input { width: 100%; padding: 8px 10px; border: 1.5px solid #e0e0e0; border-radius: 10px; font-size: 14px; font-family: inherit; color: #1a1a1a; resize: none; outline: none; background: #fafafa; }
+  .comment-input:focus { border-color: #6c63ff; background: #fff; }
+
+  /* サイドバー */
+  .side-col h2 { font-size: 13px; font-weight: 600; color: #888; margin-bottom: 10px; letter-spacing: 0.04em; }
+  .side-section { margin-bottom: 18px; }
+  .side-section-title { font-size: 11px; font-weight: 700; color: #aaa; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .alert-section { margin-bottom: 14px; }
+  .alert-band { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .alert-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .alert-band-label { font-size: 12px; font-weight: 600; }
+  .alert-band-count { font-size: 11px; color: #aaa; margin-left: auto; }
+  .alert-item { background: #fff; border-radius: 10px; padding: 8px 10px; margin-bottom: 5px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border-left: 3px solid #eee; cursor: pointer; transition: opacity 0.15s; }
+  .alert-item:hover { opacity: 0.8; }
+  .alert-item-name { font-size: 12px; color: #1a1a1a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 3px; }
+  .alert-item-meta { display: flex; justify-content: space-between; align-items: center; }
+  .alert-item-pct { font-size: 11px; font-weight: 700; }
+  .alert-item-proj { font-size: 10px; color: #bbb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 80px; }
+  .alert-mini-track { background: #eee; border-radius: 99px; height: 3px; margin-top: 4px; overflow: hidden; }
+  .alert-mini-fill { height: 100%; border-radius: 99px; }
+  /* 締切アラート */
+  .deadline-alert-item { background: #fff; border-radius: 10px; padding: 8px 10px; margin-bottom: 5px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); cursor: pointer; }
+  .deadline-alert-item:hover { opacity: 0.8; }
+  .deadline-alert-name { font-size: 12px; color: #1a1a1a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 3px; }
+  .side-empty { font-size: 12px; color: #ccc; text-align: center; padding: 1rem 0; }
+  .empty { text-align: center; color: #bbb; font-size: 15px; padding: 3rem 0; line-height: 2; }
+
+  @media (max-width: 640px) {
+    .layout { flex-direction: column; padding: 1rem 0.75rem 4rem; }
+    .side-col { width: 100%; position: static; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="main-col">
+    <h1>📝 わたしのメモ</h1>
+
+    <div class="overall-progress">
+      <div class="overall-label"><span>全体の進捗</span><strong id="overall-pct">0%</strong></div>
+      <div class="bar-track"><div class="bar-fill" id="overall-bar" style="width:0%"></div></div>
+    </div>
+
+    <p class="section-title">📁 プロジェクト</p>
+    <div class="proj-row">
+      <input type="text" id="proj-input" placeholder="新しいプロジェクト名..." maxlength="20" />
+      <button class="proj-add-btn" onclick="addProject()">＋ 追加</button>
+    </div>
+    <div class="proj-chips" id="proj-chips"></div>
+
+    <div class="input-section">
+      <div class="input-row">
+        <input type="text" id="memo-input" placeholder="タスクを入力..." maxlength="100" />
+        <button class="add-btn" onclick="addMemo()">＋</button>
+      </div>
+      <div class="input-sub-row">
+        <label>📁</label>
+        <select class="proj-select" id="memo-proj-select"><option value="">未分類</option></select>
+        <label>🗓 締切：</label>
+        <input type="date" class="deadline-input" id="memo-deadline" />
+      </div>
+    </div>
+
+    <div class="filter-section">
+      <button class="filter-btn active" onclick="setStatusFilter('all', this)">すべて</button>
+      <button class="filter-btn" onclick="setStatusFilter('active', this)">未完了</button>
+      <button class="filter-btn" onclick="setStatusFilter('done', this)">完了済み</button>
+    </div>
+
+    <p class="count" id="count"></p>
+    <div class="memo-list" id="memo-list"></div>
+  </div>
+
+  <div class="side-col">
+    <h2>📊 ダッシュボード</h2>
+    <div class="side-section">
+      <div class="side-section-title">🗓 締切が近いタスク</div>
+      <div id="deadline-panel"></div>
+    </div>
+    <div class="side-section">
+      <div class="side-section-title">⚠️ 進捗アラート</div>
+      <div id="alert-panel"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const PROJECT_COLORS = [
+    {bg:'#eef2ff',text:'#4f46e5',dot:'#6c63ff'},
+    {bg:'#ecfdf5',text:'#059669',dot:'#4caf82'},
+    {bg:'#fff7ed',text:'#c2410c',dot:'#f97316'},
+    {bg:'#fdf4ff',text:'#9333ea',dot:'#c084fc'},
+    {bg:'#fff1f2',text:'#be123c',dot:'#fb7185'},
+    {bg:'#f0f9ff',text:'#0369a1',dot:'#38bdf8'},
+  ];
+  const BANDS = [
+    { label: '遅れ気味（0〜30%）',  min:0,  max:30,  dot:'#f0a500' },
+    { label: '進行中（31〜70%）',   min:31, max:70,  dot:'#6c63ff' },
+    { label: 'もう少し（71〜99%）', min:71, max:99,  dot:'#4caf82' },
+  ];
+
+  let projects = JSON.parse(localStorage.getItem('projects_v5') || '[]');
+  let memos    = JSON.parse(localStorage.getItem('memos_v5')    || '[]');
+  let statusFilter = 'all', projFilter = 'all';
+  let nextMemoId = (memos.length ? Math.max(...memos.map(m=>m.id)) : 0) + 1;
+  let nextProjId = (projects.length ? Math.max(...projects.map(p=>p.id)) : 0) + 1;
+
+  document.getElementById('memo-input').addEventListener('keydown', e=>{ if(e.key==='Enter') addMemo(); });
+  document.getElementById('proj-input').addEventListener('keydown', e=>{ if(e.key==='Enter') addProject(); });
+
+  function save() {
+    localStorage.setItem('projects_v5', JSON.stringify(projects));
+    localStorage.setItem('memos_v5',    JSON.stringify(memos));
+  }
+  function colorFor(projId) {
+    const p = projects.find(p=>p.id===projId);
+    return p ? PROJECT_COLORS[p.colorIdx % PROJECT_COLORS.length] : {bg:'#f5f5f5',text:'#999',dot:'#ccc'};
+  }
+  function projName(projId) {
+    const p = projects.find(p=>p.id===projId);
+    return p ? p.name : '未分類';
+  }
+  function esc(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // 今日の日付文字列 YYYY-MM-DD
+  function todayStr() {
+    return new Date().toISOString().slice(0,10);
+  }
+  // 締切の状態判定
+  function deadlineStatus(dl, done) {
+    if (!dl) return null;
+    const today = new Date(todayStr());
+    const d     = new Date(dl);
+    const diff  = Math.floor((d - today) / 86400000);
+    if (diff < 0)  return done
+      ? { label:'期限内に完了！', cls:'done-ok', diff }
+      : { label:'期限切れ', cls:'overdue', diff };
+    if (diff === 0) return { label:'今日まで', cls:'today',   diff };
+    if (diff <= 3)  return { label:diff+'日後', cls:'soon',   diff };
+    return           { label:diff+'日後', cls:'normal', diff };
+  }
+  function fmtDate(dl) {
+    if (!dl) return '';
+    const [y,m,d] = dl.split('-');
+    return m+'/'+d;
+  }
+
+  /* ---- プロジェクト ---- */
+  function addProject() {
+    const name = document.getElementById('proj-input').value.trim();
+    if (!name) return;
+    projects.push({ id:nextProjId++, name, colorIdx:projects.length });
+    document.getElementById('proj-input').value = '';
+    save(); renderProjects(); render();
+  }
+  function deleteProject(id) {
+    projects = projects.filter(p=>p.id!==id);
+    memos.forEach(m=>{ if(m.projId===id) m.projId=null; });
+    if (projFilter===id) projFilter='all';
+    save(); renderProjects(); render();
+  }
+  function setProjFilter(id) {
+    projFilter = projFilter===id ? 'all' : id;
+    renderProjects(); render();
+  }
+  function renderProjects() {
+    const chips = document.getElementById('proj-chips');
+    const sel   = document.getElementById('memo-proj-select');
+    chips.innerHTML = projects.map(p => {
+      const c = PROJECT_COLORS[p.colorIdx % PROJECT_COLORS.length];
+      const s = projFilter===p.id;
+      return `<div class="proj-chip${s?' selected':''}" style="background:${c.bg};color:${c.text};border-color:${s?c.dot:'transparent'}" onclick="setProjFilter(${p.id})">
+        <span>${esc(p.name)}</span>
+        <button class="proj-chip-del" onclick="event.stopPropagation();deleteProject(${p.id})">×</button>
+      </div>`;
+    }).join('') + (projects.length===0 ? '<span style="font-size:13px;color:#ccc">プロジェクトを追加してタスクを整理しよう</span>' : '');
+    sel.innerHTML = '<option value="">未分類</option>' + projects.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  }
+
+  /* ---- タスク追加 ---- */
+  function addMemo() {
+    const text = document.getElementById('memo-input').value.trim();
+    if (!text) return;
+    const projVal = document.getElementById('memo-proj-select').value;
+    const dl      = document.getElementById('memo-deadline').value;
+    memos.unshift({ id:nextMemoId++, text, done:false, pct:0, comment:'', projId:projVal?parseInt(projVal):null, deadline:dl||null });
+    document.getElementById('memo-input').value = '';
+    document.getElementById('memo-deadline').value = '';
+    save(); render();
+  }
+
+  function toggleDone(id) {
+    const m = memos.find(m=>m.id===id);
+    if (m) { m.done=!m.done; if(m.done) m.pct=100; save(); render(); }
+  }
+  function deleteMemo(id) {
+    memos = memos.filter(m=>m.id!==id);
+    save(); render();
+  }
+  function startEdit(id) {
+    const card = document.querySelector(`[data-id="${id}"]`);
+    if (!card) return;
+    const m = memos.find(m=>m.id===id);
+    const span = card.querySelector('.memo-text');
+    span.outerHTML = `<input class="memo-text-input" data-edit="${id}" value="${esc(m.text)}" maxlength="100" onblur="commitEdit(${id})" onkeydown="if(event.key==='Enter')this.blur();if(event.key==='Escape')cancelEdit(${id})" />`;
+    card.querySelector(`[data-edit="${id}"]`).focus();
+  }
+  function commitEdit(id) {
+    const inp = document.querySelector(`[data-edit="${id}"]`);
+    if (!inp) return;
+    const t = inp.value.trim();
+    const m = memos.find(m=>m.id===id);
+    if (m && t) m.text = t;
+    save(); render();
+  }
+  function cancelEdit(id) { render(); }
+
+  function changeProj(id, val) {
+    const m = memos.find(m=>m.id===id);
+    if (m) { m.projId=val?parseInt(val):null; save(); render(); }
+  }
+  function changeDeadline(id, val) {
+    const m = memos.find(m=>m.id===id);
+    if (m) { m.deadline=val||null; save(); render(); }
+  }
+
+  function updatePct(id, val) {
+    const m = memos.find(m=>m.id===id);
+    if (!m) return;
+    m.pct = parseInt(val);
+    m.done = m.pct===100;
+    save();
+    const card = document.querySelector(`[data-id="${id}"]`);
+    if (card) {
+      card.querySelector('.mini-fill').style.width = m.pct+'%';
+      card.querySelector('.mini-fill').style.background = pctColor(m.pct);
+      card.querySelector('.progress-pct').textContent = m.pct+'%';
+      card.querySelector('.check-btn').className = 'check-btn'+(m.done?' checked':'');
+      card.querySelector('.check-icon').style.display = m.done?'block':'none';
+      const mt = card.querySelector('.memo-text');
+      if (mt) { mt.style.textDecoration=m.done?'line-through':'none'; mt.style.color=m.done?'#bbb':'#1a1a1a'; }
+    }
+    updateOverall(); renderSidebar();
+  }
+  function autoSaveComment(id, textarea) {
+    const m = memos.find(m=>m.id===id);
+    if (m) { m.comment = textarea.value; save(); }
+  }
+  function toggleComment(id) {
+    const card = document.querySelector(`[data-id="${id}"]`);
+    if (!card) return;
+    const box = card.querySelector('.comment-box');
+    box.classList.toggle('open');
+    const isOpen = box.classList.contains('open');
+    card.querySelector('.comment-toggle').textContent = isOpen ? '💬 コメントを非表示' : '💬 コメント';
+  }
+  function pctColor(p) {
+    if (p<31) return '#f0a500';
+    if (p<71) return '#6c63ff';
+    return '#4caf82';
+  }
+  function updateOverall() {
+    const total = memos.length;
+    const avg = total ? Math.round(memos.reduce((s,m)=>s+m.pct,0)/total) : 0;
+    document.getElementById('overall-pct').textContent = avg+'%';
+    document.getElementById('overall-bar').style.width = avg+'%';
+  }
+  function setStatusFilter(f, btn) {
+    statusFilter=f;
+    document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    render();
+  }
+  function scrollToCard(id) {
+    const card = document.querySelector(`[data-id="${id}"]`);
+    if (!card) return;
+    card.scrollIntoView({behavior:'smooth',block:'center'});
+    card.style.outline='2px solid #6c63ff';
+    setTimeout(()=>{ card.style.outline=''; },1500);
+  }
+
+  /* ---- サイドバー ---- */
+  function renderSidebar() {
+    renderDeadlinePanel();
+    renderAlertPanel();
+  }
+
+  function renderDeadlinePanel() {
+    const panel = document.getElementById('deadline-panel');
+    const today = todayStr();
+    // 未完了で期限切れ、または15日以内に締切があるもの
+    const show = memos
+      .filter(m => {
+        if (!m.deadline) return false;
+        if (!m.done && m.deadline < today) return true; // 未完了の期限切れ
+        const diff = Math.floor((new Date(m.deadline) - new Date(today)) / 86400000);
+        return !m.done && diff >= 0 && diff <= 15;
+      })
+      .sort((a,b) => a.deadline.localeCompare(b.deadline));
+
+    if (!show.length) {
+      panel.innerHTML = '<p class="side-empty">直近の締切なし</p>'; return;
+    }
+    panel.innerHTML = show.map(m => {
+      const st = deadlineStatus(m.deadline, m.done);
+      const borderColor = st.cls==='overdue'?'#e53935': st.cls==='today'?'#f57c00': st.cls==='soon'?'#6c63ff':'#ddd';
+      const icon = st.cls==='overdue'?'🚨': st.cls==='today'?'⏰':'📅';
+      return `<div class="deadline-alert-item" style="border-left:3px solid ${borderColor}" onclick="scrollToCard(${m.id})">
+        <div class="deadline-alert-name">${esc(m.text)}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px">
+          <span class="deadline-badge ${st.cls}">${icon} ${fmtDate(m.deadline)} ${st.label}</span>
+          <span style="font-size:10px;color:#bbb">${esc(projName(m.projId))}</span>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function renderAlertPanel() {
+    const panel = document.getElementById('alert-panel');
+    const incomplete = memos.filter(m=>!m.done);
+    if (!incomplete.length) {
+      panel.innerHTML = '<p class="side-empty">🎉 全完了！</p>'; return;
+    }
+    let html = '';
+    BANDS.forEach(band => {
+      const items = incomplete.filter(m=>m.pct>=band.min && m.pct<=band.max);
+      if (!items.length) return;
+      html += `<div class="alert-section">
+        <div class="alert-band">
+          <div class="alert-dot" style="background:${band.dot}"></div>
+          <span class="alert-band-label" style="color:${band.dot}">${band.label}</span>
+          <span class="alert-band-count">${items.length}件</span>
+        </div>`;
+      items.forEach(m => {
+        html += `<div class="alert-item" style="border-left-color:${band.dot}" onclick="scrollToCard(${m.id})">
+          <div class="alert-item-name">${esc(m.text)}</div>
+          <div class="alert-item-meta">
+            <span class="alert-item-pct" style="color:${band.dot}">${m.pct}%</span>
+            <span class="alert-item-proj">${esc(projName(m.projId))}</span>
+          </div>
+          <div class="alert-mini-track"><div class="alert-mini-fill" style="width:${m.pct}%;background:${band.dot}"></div></div>
+        </div>`;
+      });
+      html += '</div>';
+    });
+    if (!html) html = '<p class="side-empty">未完了タスクなし</p>';
+    panel.innerHTML = html;
+  }
+
+  /* ---- メインレンダリング ---- */
+  function render() {
+    const list    = document.getElementById('memo-list');
+    const countEl = document.getElementById('count');
+    let filtered = memos.filter(m => {
+      if (statusFilter==='active' && m.done) return false;
+      if (statusFilter==='done'   && !m.done) return false;
+      if (projFilter!=='all' && m.projId!==projFilter) return false;
+      return true;
+    });
+    const total = memos.length;
+    const done  = memos.filter(m=>m.done).length;
+    countEl.textContent = total ? total+'件中 '+done+'件完了' : '';
+    if (!filtered.length) {
+      list.innerHTML = '<div class="empty">✨<br>タスクがありません<br>上から追加してみよう！</div>';
+      updateOverall(); renderSidebar(); return;
+    }
+
+    const groups = [];
+    const uncat  = filtered.filter(m=>!m.projId);
+    if (uncat.length) groups.push({projId:null,name:'未分類',memos:uncat});
+    projects.forEach(p=>{ const ms=filtered.filter(m=>m.projId===p.id); if(ms.length) groups.push({projId:p.id,name:p.name,memos:ms}); });
+
+    list.innerHTML = groups.map(g => {
+      const c      = g.projId ? colorFor(g.projId) : {bg:'#f5f5f5',text:'#999',dot:'#ccc'};
+      const avgPct = Math.round(g.memos.reduce((s,m)=>s+m.pct,0)/g.memos.length);
+      const dnCnt  = g.memos.filter(m=>m.done).length;
+
+      const header = `<div class="proj-group-header">
+        <div class="proj-group-dot" style="background:${c.dot}"></div>
+        <span class="proj-group-name">${esc(g.name)}</span>
+        <span class="proj-group-count">${dnCnt}/${g.memos.length}</span>
+        <div class="proj-group-bar"><div class="proj-group-bar-fill" style="width:${avgPct}%;background:${c.dot}"></div></div>
+        <span class="proj-group-pct">${avgPct}%</span>
+      </div>`;
+
+      const cards = g.memos.map(m => {
+        const borderColor = g.projId ? c.dot : '#eee';
+        const cardProjOpts = '<option value=""'+(m.projId===null?' selected':'')+'>未分類</option>' +
+          projects.map(p=>`<option value="${p.id}"${m.projId===p.id?' selected':''}>${esc(p.name)}</option>`).join('');
+        const dlSt = deadlineStatus(m.deadline, m.done);
+        const dlIcon = dlSt ? (dlSt.cls==='overdue'?'🚨': dlSt.cls==='today'?'⏰': dlSt.cls==='done-ok'?'✅':'📅') : '';
+        const dlBadge = dlSt
+          ? `<span class="deadline-badge ${dlSt.cls}">${dlIcon} ${fmtDate(m.deadline)} ${dlSt.label}</span>`
+          : '';
+
+        return `<div class="memo-card${m.done?' done':''}" data-id="${m.id}" style="border-left-color:${borderColor}">
+          <div class="card-main">
+            <button class="check-btn${m.done?' checked':''}" onclick="toggleDone(${m.id})">
+              <span class="check-icon" style="display:${m.done?'block':'none'}">✓</span>
+            </button>
+            <span class="memo-text" style="text-decoration:${m.done?'line-through':'none'};color:${m.done?'#bbb':'#1a1a1a'}" onclick="startEdit(${m.id})" title="クリックで編集">${esc(m.text)}</span>
+            <div class="card-actions">
+              <button class="edit-btn" onclick="startEdit(${m.id})" title="編集">✏️</button>
+              <button class="del-btn"  onclick="deleteMemo(${m.id})">🗑</button>
+            </div>
+          </div>
+          <div class="card-meta">
+            <span style="font-size:11px;color:#bbb">📁</span>
+            <select class="card-proj-select" onchange="changeProj(${m.id}, this.value)">${cardProjOpts}</select>
+            <div class="card-deadline-wrap">
+              <span class="card-deadline-label">🗓</span>
+              <input type="date" class="card-deadline-input" value="${m.deadline||''}" onchange="changeDeadline(${m.id}, this.value)" />
+            </div>
+            ${dlBadge}
+          </div>
+          <div class="card-progress">
+            <div class="progress-header">
+              <span class="progress-label">進捗</span>
+              <span class="progress-pct">${m.pct}%</span>
+            </div>
+            <div class="mini-track"><div class="mini-fill" style="width:${m.pct}%;background:${pctColor(m.pct)}"></div></div>
+            <input type="range" class="pct-slider" min="0" max="100" step="5" value="${m.pct}" oninput="updatePct(${m.id}, this.value)" />
+          </div>
+          <div class="card-comment">
+            <button class="comment-toggle" onclick="toggleComment(${m.id})">${m.comment?'💬 コメントを非表示':'💬 コメント'}</button>
+            <div class="comment-box${m.comment?' open':''}">
+              <textarea class="comment-input" rows="2" placeholder="メモやコメントを書こう..." oninput="autoSaveComment(${m.id}, this)" onblur="autoSaveComment(${m.id}, this)">${esc(m.comment)}</textarea>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+      return header + cards;
+    }).join('');
+
+    updateOverall();
+    renderSidebar();
+  }
+
+  renderProjects();
+  render();
+</script>
+</body>
+</html>
